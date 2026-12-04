@@ -9,7 +9,7 @@ struct HomeContainer: View {
     @State private var editingTx: Transaction?
 
     var body: some View {
-        HomeView(transactions: transactions, onSelect: { editingTx = $0 })
+        HomeView(transactions: dailyScope(transactions), onSelect: { editingTx = $0 })
             .fullScreenCover(item: $editingTx) { tx in
                 EntryView(editing: tx)
             }

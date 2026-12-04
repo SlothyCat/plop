@@ -88,7 +88,7 @@ final class TransactionActionsTests: XCTestCase {
         try ctx.save()
 
         let tx = try XCTUnwrap(try ctx.fetch(FetchDescriptor<Transaction>()).first)
-        XCTAssertTrue(tx.holiday === holiday)
+        XCTAssertIdentical(tx.holiday, holiday)
         XCTAssertEqual(holiday.transactions.count, 1)
     }
 
@@ -114,7 +114,7 @@ final class TransactionActionsTests: XCTestCase {
         TransactionActions.update(tx, with: TransactionDraft(amount: 12, type: .expense,
                                                              date: .now))
 
-        XCTAssertTrue(tx.holiday === holiday)
+        XCTAssertIdentical(tx.holiday, holiday)
         XCTAssertEqual(tx.amount, 12)
     }
 }

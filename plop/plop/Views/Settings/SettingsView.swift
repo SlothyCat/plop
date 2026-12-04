@@ -87,7 +87,7 @@ struct SettingsView: View {
                 AppearanceSheet()
             }
             .blurPopup(isPresented: $showingExport) {
-                ExportSheet(transactions: transactions, categories: categories)
+                ExportSheet(transactions: dailyScope(transactions), categories: categories)
             }
             .blurPopup(isPresented: $showingBugReport) {
                 BugReportSheet()

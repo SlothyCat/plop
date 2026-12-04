@@ -12,7 +12,7 @@ final class HolidayActionsTests: XCTestCase {
         XCTAssertEqual(holiday.name, "Japan")
         XCTAssertEqual(holiday.currencyCode, "JPY")
         XCTAssertEqual(holiday.budget, 150000)
-        XCTAssertTrue(HolidayActions.active(in: ctx) === holiday)
+        XCTAssertIdentical(HolidayActions.active(in: ctx), holiday)
     }
 
     func test_start_whenActive_throwsAlreadyActive() throws {
@@ -63,7 +63,7 @@ final class HolidayActionsTests: XCTestCase {
 
         let second = try HolidayActions.start(name: "Korea", currencyCode: "KRW", budget: 0, in: ctx)
 
-        XCTAssertTrue(HolidayActions.active(in: ctx) === second)
+        XCTAssertIdentical(HolidayActions.active(in: ctx), second)
     }
 
     func test_past_returnsEndedNewestFirst_excludesActive() throws {
