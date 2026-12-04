@@ -94,4 +94,20 @@ final class RecurringGeneratorTests: XCTestCase {
         XCTAssertEqual(try txCount(context), 0)
         XCTAssertNil(rule.lastGeneratedDate)
     }
+
+    func test_generate_whileHolidayActive_staysDaily() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let holiday = try HolidayActions.start(name: "Japan", currencyCode: "JPY",
+                                               budget: 0, in: context)
+        context.insert(RecurringRule(amount: 900, type: .expense, note: "Rent",
+                                     interval: .monthly, anchorDay: 1, startDate: day(2026, 1, 1)))
+
+        RecurringGenerator.generate(in: context, now: day(2026, 1, 2), calendar: utc)
+
+        let txs = try context.fetch(FetchDescriptor<Transaction>())
+        XCTAssertEqual(txs.count, 1)
+        XCTAssertNil(txs.first?.holiday)
+        XCTAssertTrue(holiday.transactions.isEmpty)
+    }
 }
