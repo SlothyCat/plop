@@ -11,6 +11,7 @@ final class Transaction {
     var createdAt: Date           // stable sort tiebreaker
     var category: ExpenseCategory?
     var rule: RecurringRule?      // set when this is a generated recurring occurrence
+    var holiday: Holiday?         // nil = daily; set when logged in holiday mode
 
     init(amount: Decimal,
          type: TransactionType,

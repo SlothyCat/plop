@@ -10,7 +10,7 @@ enum SampleData {
     static func previewContainer() -> ModelContainer {
         do {
             let container = try ModelContainer(
-                for: Transaction.self, ExpenseCategory.self, RecurringRule.self,
+                for: Transaction.self, ExpenseCategory.self, RecurringRule.self, Holiday.self,
                 configurations: ModelConfiguration(isStoredInMemoryOnly: true)
             )
             for tx in transactions() {
@@ -28,7 +28,7 @@ enum SampleData {
     static func manyCategoriesContainer() -> ModelContainer {
         do {
             let container = try ModelContainer(
-                for: Transaction.self, ExpenseCategory.self, RecurringRule.self,
+                for: Transaction.self, ExpenseCategory.self, RecurringRule.self, Holiday.self,
                 configurations: ModelConfiguration(isStoredInMemoryOnly: true)
             )
             let names = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "School",
