@@ -1,6 +1,6 @@
 # Holiday Mode — Design
 
-Status: Draft (builder-checked, awaiting approval) · Date: 2026-12-05
+Status: Approved · Date: 2026-12-05
 
 ## Intent and the why
 
