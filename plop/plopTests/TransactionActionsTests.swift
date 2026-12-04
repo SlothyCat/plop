@@ -77,4 +77,44 @@ final class TransactionActionsTests: XCTestCase {
         XCTAssertEqual(all.count, 1)
         XCTAssertNil(all.first?.category)
     }
+
+    func test_add_withHoliday_linksTransaction() throws {
+        let container = try makeInMemoryContainer()
+        let ctx = container.mainContext
+        let holiday = Holiday(name: "Japan", currencyCode: "JPY")
+        ctx.insert(holiday)
+        TransactionActions.add(TransactionDraft(amount: 9, type: .expense, date: .now,
+                                                holiday: holiday), in: ctx)
+        try ctx.save()
+
+        let tx = try XCTUnwrap(try ctx.fetch(FetchDescriptor<Transaction>()).first)
+        XCTAssertTrue(tx.holiday === holiday)
+        XCTAssertEqual(holiday.transactions.count, 1)
+    }
+
+    func test_add_withoutHoliday_isDaily() throws {
+        let container = try makeInMemoryContainer()
+        let ctx = container.mainContext
+        TransactionActions.add(TransactionDraft(amount: 9, type: .expense, date: .now), in: ctx)
+        try ctx.save()
+
+        XCTAssertNil(try ctx.fetch(FetchDescriptor<Transaction>()).first?.holiday)
+    }
+
+    func test_update_keepsHoliday() throws {
+        let container = try makeInMemoryContainer()
+        let ctx = container.mainContext
+        let holiday = Holiday(name: "Japan", currencyCode: "JPY")
+        ctx.insert(holiday)
+        TransactionActions.add(TransactionDraft(amount: 9, type: .expense, date: .now,
+                                                holiday: holiday), in: ctx)
+        try ctx.save()
+        let tx = try XCTUnwrap(try ctx.fetch(FetchDescriptor<Transaction>()).first)
+
+        TransactionActions.update(tx, with: TransactionDraft(amount: 12, type: .expense,
+                                                             date: .now))
+
+        XCTAssertTrue(tx.holiday === holiday)
+        XCTAssertEqual(tx.amount, 12)
+    }
 }
