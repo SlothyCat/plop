@@ -84,6 +84,9 @@ struct EntryView: View {
             HStack(spacing: 8) {
                 if !inHoliday {
                     circleButton("arrow.triangle.2.circlepath", active: recurrence != .none) { recurOpen = true }
+                } else if editing == nil {
+                    // Same width as the hidden recurring button, so the toggle stays centered.
+                    Color.clear.frame(width: 42, height: 42)
                 }
                 if let tx = editing {
                     circleButton("trash", danger: true) {
