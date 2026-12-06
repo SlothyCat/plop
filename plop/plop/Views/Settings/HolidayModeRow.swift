@@ -3,7 +3,7 @@ import SwiftData
 
 /// Settings' holiday mode switch. The toggle reflects data (an active holiday exists)
 /// and never writes state itself: turning it on asks to start a trip, turning it off
-/// asks to end it. Tapping the label while on edits the trip budget.
+/// asks to end it. Tapping the label while on edits the trip budget; while off, it starts one.
 struct HolidayModeRow: View {
     let active: Holiday?
     var onStart: () -> Void = {}
@@ -12,9 +12,9 @@ struct HolidayModeRow: View {
 
     var body: some View {
         HStack(spacing: 13) {
-            Button { if active != nil { onEditBudget() } } label: { label }
+            // Not .disabled when off: that greys the row out. Off, the label starts a trip.
+            Button { active != nil ? onEditBudget() : onStart() } label: { label }
                 .buttonStyle(.plain)
-                .disabled(active == nil)
             Spacer(minLength: 8)
             Toggle("Holiday mode", isOn: Binding(
                 get: { active != nil },
