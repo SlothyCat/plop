@@ -12,7 +12,9 @@ struct EntryView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \ExpenseCategory.name) private var categories: [ExpenseCategory]
 
-    @AppStorage(currencyCodeKey) private var currencyCode = deviceCurrencyCode()
+    @AppStorage(currencyCodeKey) private var dailyCurrency = deviceCurrencyCode()
+    @Environment(\.holidayCurrencyCode) private var holidayCurrency
+    private var currencyCode: String { displayCurrency(holiday: holidayCurrency, daily: dailyCurrency) }
 
     @State private var mode: TransactionType = .expense
     @State private var input = AmountInput(maxFractionDigits: currencyFractionDigits(currencyCode: deviceCurrencyCode()))

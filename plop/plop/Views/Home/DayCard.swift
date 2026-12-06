@@ -6,7 +6,9 @@ import SwiftData
 struct DayCard: View {
     let group: DayGroup
     var onSelect: (Transaction) -> Void = { _ in }
-    @AppStorage(currencyCodeKey) private var currencyCode = deviceCurrencyCode()
+    @AppStorage(currencyCodeKey) private var dailyCurrency = deviceCurrencyCode()
+    @Environment(\.holidayCurrencyCode) private var holidayCurrency
+    private var currencyCode: String { displayCurrency(holiday: holidayCurrency, daily: dailyCurrency) }
 
     var body: some View {
         VStack(spacing: 4) {

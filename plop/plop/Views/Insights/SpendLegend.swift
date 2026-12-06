@@ -5,7 +5,9 @@ struct SpendLegend: View {
     let spend: [CategorySpend]
     let total: Decimal
     var categories: [ExpenseCategory] = []
-    @AppStorage(currencyCodeKey) private var currencyCode = deviceCurrencyCode()
+    @AppStorage(currencyCodeKey) private var dailyCurrency = deviceCurrencyCode()
+    @Environment(\.holidayCurrencyCode) private var holidayCurrency
+    private var currencyCode: String { displayCurrency(holiday: holidayCurrency, daily: dailyCurrency) }
 
     private var lookup: [String: ExpenseCategory] {
         Dictionary(categories.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })

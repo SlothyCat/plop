@@ -4,7 +4,9 @@ import SwiftUI
 struct NetTotalHeader: View {
     let net: Decimal
     let period: PeriodFilter
-    @AppStorage(currencyCodeKey) private var currencyCode = deviceCurrencyCode()
+    @AppStorage(currencyCodeKey) private var dailyCurrency = deviceCurrencyCode()
+    @Environment(\.holidayCurrencyCode) private var holidayCurrency
+    private var currencyCode: String { displayCurrency(holiday: holidayCurrency, daily: dailyCurrency) }
 
     var body: some View {
         VStack(spacing: 18) {

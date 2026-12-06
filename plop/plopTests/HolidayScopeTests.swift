@@ -140,4 +140,12 @@ final class HolidayScopeTests: XCTestCase {
     func test_bannerCaption_noBudget_isNil() {
         XCTAssertNil(holidayBannerCaption(spent: 84200, budget: 0, currencyCode: "JPY"))
     }
+
+    func test_displayCurrency_prefersHoliday() {
+        XCTAssertEqual(displayCurrency(holiday: "JPY", daily: "USD"), "JPY")
+    }
+
+    func test_displayCurrency_fallsBackToDaily() {
+        XCTAssertEqual(displayCurrency(holiday: nil, daily: "USD"), "USD")
+    }
 }

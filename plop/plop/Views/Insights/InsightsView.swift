@@ -13,7 +13,9 @@ struct InsightsView: View {
     @State private var period: PeriodFilter = .month
     @State private var mode: InsightsMode = .breakdown
     @State private var editing: ExpenseCategory?
-    @AppStorage(currencyCodeKey) private var currencyCode = deviceCurrencyCode()
+    @AppStorage(currencyCodeKey) private var dailyCurrency = deviceCurrencyCode()
+    @Environment(\.holidayCurrencyCode) private var holidayCurrency
+    private var currencyCode: String { displayCurrency(holiday: holidayCurrency, daily: dailyCurrency) }
     private let sectionGap: CGFloat = 36
 
     var body: some View {
