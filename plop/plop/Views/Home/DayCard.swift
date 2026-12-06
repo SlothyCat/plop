@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 /// One day's group: a date subhead + day subtotal above a rounded card of rows.
 /// Days are separated by the cards + spacing (no rule between groups).
