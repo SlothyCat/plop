@@ -227,11 +227,12 @@ struct EntryView: View {
         let draft = TransactionDraft(amount: input.value, type: mode, date: date,
                                      note: note.trimmingCharacters(in: .whitespaces),
                                      recurrence: recurrence, category: selected)
-        if let tx = editing {
-            TransactionActions.update(tx, with: draft)
-        } else if draft.recurrence != .none {
+        switch entrySaveRoute(for: draft, isEditing: editing != nil) {
+        case .update:
+            if let tx = editing { TransactionActions.update(tx, with: draft) }
+        case .createRecurring:
             RecurringActions.create(from: draft, in: modelContext)
-        } else {
+        case .add:
             TransactionActions.add(draft, in: modelContext)
         }
         Haptics.success()

@@ -55,6 +55,19 @@ final class HolidayActionsTests: XCTestCase {
         XCTAssertNil(HolidayActions.active(in: ctx))
     }
 
+    func test_end_alreadyEnded_keepsOriginalEndDate() throws {
+        let container = try makeInMemoryContainer()
+        let holiday = try HolidayActions.start(name: "Japan", currencyCode: "JPY", budget: 0,
+                                               in: container.mainContext)
+        let first = Date(timeIntervalSince1970: 1_800_000_000)
+        let second = Date(timeIntervalSince1970: 1_800_086_400)
+
+        HolidayActions.end(holiday, now: first)
+        HolidayActions.end(holiday, now: second)
+
+        XCTAssertEqual(holiday.endDate, first)
+    }
+
     func test_startAfterEnd_succeeds() throws {
         let container = try makeInMemoryContainer()
         let ctx = container.mainContext
