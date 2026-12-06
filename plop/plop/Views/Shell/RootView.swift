@@ -33,7 +33,7 @@ struct RootView: View {
             TabBarView(selection: $selection, onCenterTap: handleCenterTap)
         }
         .fullScreenCover(isPresented: $showingEntry) {
-            EntryView()
+            EntryView(holiday: active)
                 .environment(\.holidayCurrencyCode, active?.currencyCode)
         }
     }

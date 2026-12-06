@@ -14,7 +14,7 @@ struct HomeContainer: View {
                  onSelect: { editingTx = $0 },
                  trip: holiday.map(TripContext.init))
             .fullScreenCover(item: $editingTx) { tx in
-                EntryView(editing: tx)
+                EntryView(editing: tx, holiday: tx.holiday)
                     .environment(\.holidayCurrencyCode, tx.holiday?.currencyCode)
             }
     }

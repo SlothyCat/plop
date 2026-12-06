@@ -7,6 +7,8 @@ import SwiftData
 struct EntryView: View {
     var editing: Transaction?
     var initialRecurrence: RecurrenceInterval = .none
+    /// The active holiday in add mode: new entries join it. Editing keeps the tx's own holiday.
+    var holiday: Holiday?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -29,6 +31,9 @@ struct EntryView: View {
     @State private var showingNewCategory = false
     @State private var showingRecurringConfirm = false
     @State private var showValidationErrors = false
+
+    /// Holiday entries never recur, so the recurring controls are hidden.
+    private var inHoliday: Bool { holiday != nil || editing?.holiday != nil }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -77,7 +82,9 @@ struct EntryView: View {
             SegmentedToggle(selection: $mode)
             Spacer()
             HStack(spacing: 8) {
-                circleButton("arrow.triangle.2.circlepath", active: recurrence != .none) { recurOpen = true }
+                if !inHoliday {
+                    circleButton("arrow.triangle.2.circlepath", active: recurrence != .none) { recurOpen = true }
+                }
                 if let tx = editing {
                     circleButton("trash", danger: true) {
                         TransactionActions.delete(tx, in: modelContext)
@@ -101,7 +108,7 @@ struct EntryView: View {
                     .foregroundStyle(Palette.danger)
                     .multilineTextAlignment(.center)
             }
-            if recurrence != .none {
+            if recurrence != .none && !inHoliday {
                 Button { recurOpen = true } label: {
                     Label("Repeats \(recurringSummary(interval: recurrence, date: date))",
                           systemImage: "arrow.triangle.2.circlepath")
@@ -218,7 +225,7 @@ struct EntryView: View {
             Haptics.error()
             return
         }
-        if editing == nil && recurrence != .none {
+        if editing == nil && !inHoliday && recurrence != .none {
             showingRecurringConfirm = true
         } else {
             performSave()
@@ -228,7 +235,8 @@ struct EntryView: View {
     private func performSave() {
         let draft = TransactionDraft(amount: input.value, type: mode, date: date,
                                      note: note.trimmingCharacters(in: .whitespaces),
-                                     recurrence: recurrence, category: selected)
+                                     recurrence: recurrence, category: selected,
+                                     holiday: editing == nil ? holiday : nil)
         switch entrySaveRoute(for: draft, isEditing: editing != nil) {
         case .update:
             if let tx = editing { TransactionActions.update(tx, with: draft) }
@@ -244,7 +252,7 @@ struct EntryView: View {
     private func prefillIfEditing() {
         guard let tx = editing else {
             input = AmountInput(maxFractionDigits: currencyFractionDigits(currencyCode: currencyCode))
-            recurrence = initialRecurrence
+            recurrence = inHoliday ? .none : initialRecurrence
             return
         }
         mode = tx.type
