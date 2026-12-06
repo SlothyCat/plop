@@ -6,12 +6,16 @@ import SwiftData
 /// When Entry saves a transaction (PR5), @Query updates this automatically.
 struct HomeContainer: View {
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
+    var holiday: Holiday?
     @State private var editingTx: Transaction?
 
     var body: some View {
-        HomeView(transactions: dailyScope(transactions), onSelect: { editingTx = $0 })
+        HomeView(transactions: scope(transactions, to: holiday),
+                 onSelect: { editingTx = $0 },
+                 trip: holiday.map(TripContext.init))
             .fullScreenCover(item: $editingTx) { tx in
                 EntryView(editing: tx)
+                    .environment(\.holidayCurrencyCode, tx.holiday?.currencyCode)
             }
     }
 }

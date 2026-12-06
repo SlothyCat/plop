@@ -9,6 +9,9 @@ struct InsightsView: View {
     var categories: [ExpenseCategory] = []
     var budgetFlavour: BudgetMode = .category
     var generalBudget: String = ""
+    /// Set in holiday mode: whole-trip period, banner instead of the period toggle,
+    /// and the budget is the trip budget (general flavour, no per-category edits).
+    var trip: TripContext?
 
     @State private var period: PeriodFilter = .month
     @State private var mode: InsightsMode = .breakdown
@@ -19,11 +22,15 @@ struct InsightsView: View {
     private let sectionGap: CGFloat = 36
 
     var body: some View {
-        let range = period.range(containing: .now, calendar: .current)
+        let range = trip == nil ? period.range(containing: .now, calendar: .current) : allTimeRange
         let spend = spendByCategory(transactions, in: range)
 
         VStack(spacing: 0) {
             header
+            if let trip {
+                HolidayBanner(trip: trip, spent: totalSpent(spend))
+                    .padding(.top, 12)
+            }
             modeToggle
             ScrollView {
                 VStack(spacing: 0) {
@@ -51,7 +58,9 @@ struct InsightsView: View {
                 .font(.system(size: 26, weight: .bold))
                 .foregroundStyle(Palette.ink)
             Spacer()
-            InsightsPeriodToggle(period: $period)
+            if trip == nil {
+                InsightsPeriodToggle(period: $period)
+            }
         }
         .padding(.horizontal, 22)
         .padding(.top, 8)
@@ -72,22 +81,14 @@ struct InsightsView: View {
 
     @ViewBuilder private func breakdown(_ spend: [CategorySpend]) -> some View {
         let total = totalSpent(spend)
-        DonutChart(slices: donutSlices(from: spend), animationKey: "breakdown\(period)") {
-            VStack(spacing: 3) {
-                Text("SPENT")
-                    .font(.system(size: 12, weight: .semibold))
-                    .tracking(0.5)
-                    .foregroundStyle(Palette.ink40)
-                Text(formattedMoney(total, currencyCode: currencyCode))
-                    .font(.system(size: 30, weight: .semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(Palette.ink)
-            }
+        DonutChart(slices: donutSlices(from: spend), animationKey: "\(keyPrefix)breakdown\(period)") {
+            spentCenter(total)
         }
         .padding(.top, sectionGap)
 
         if spend.isEmpty {
-            Text("No spending \(period == .year ? "this year" : "this month").")
+            Text(trip == nil ? "No spending \(period == .year ? "this year" : "this month")."
+                             : "No spending on this trip yet.")
                 .font(.system(size: 15))
                 .foregroundStyle(Palette.ink40)
                 .padding(.top, sectionGap)
@@ -101,6 +102,43 @@ struct InsightsView: View {
     // MARK: budget
 
     @ViewBuilder private func budget(_ spend: [CategorySpend]) -> some View {
+        if let trip {
+            tripBudget(spend, budget: trip.budget)
+        } else {
+            dailyBudget(spend)
+        }
+    }
+
+    /// Trip budget: general flavour against the trip budget. The legend is
+    /// non-tappable, so CategoryBudgetSheet can't open in holiday mode.
+    @ViewBuilder private func tripBudget(_ spend: [CategorySpend], budget: Decimal) -> some View {
+        let summary = tripBudgetSummary(spend: spend, budget: budget)
+        let key = "tripbudget\(summary.totalBudget)\(summary.spentBudgeted)"
+
+        // No budget: check totalBudget before isOver, so the trip never reads "OVER".
+        if summary.totalBudget == 0 {
+            DonutChart(slices: [], animationKey: key) { spentCenter(totalSpent(spend)) }
+                .padding(.top, sectionGap)
+            Text("No trip budget set.")
+                .font(.system(size: 15))
+                .foregroundStyle(Palette.ink40)
+                .padding(.top, sectionGap)
+        } else {
+            DonutChart(slices: budgetDonutSlices(summary), animationKey: key) {
+                budgetCenter(summary)
+            }
+            .padding(.top, sectionGap)
+            Text(spentOfBudget(summary))
+                .font(.system(size: 13.5))
+                .foregroundStyle(Palette.ink40)
+                .padding(.top, sectionGap)
+                .padding(.bottom, 6)
+            BudgetLegend(summary: summary, flavour: .general, categories: categories)
+                .padding(.horizontal, 18)
+        }
+    }
+
+    @ViewBuilder private func dailyBudget(_ spend: [CategorySpend]) -> some View {
         let summary = budgetSummary(spend: spend, categories: categories,
                                     mode: budgetFlavour, generalBudget: generalBudget,
                                     period: period)
@@ -131,6 +169,21 @@ struct InsightsView: View {
                 .padding(.bottom, 6)
             BudgetLegend(summary: summary, flavour: budgetFlavour, onEdit: edit, categories: categories)
                 .padding(.horizontal, 18)
+        }
+    }
+
+    private var keyPrefix: String { trip == nil ? "" : "trip" }
+
+    private func spentCenter(_ total: Decimal) -> some View {
+        VStack(spacing: 3) {
+            Text("SPENT")
+                .font(.system(size: 12, weight: .semibold))
+                .tracking(0.5)
+                .foregroundStyle(Palette.ink40)
+            Text(formattedMoney(total, currencyCode: currencyCode))
+                .font(.system(size: 30, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(Palette.ink)
         }
     }
 
@@ -165,4 +218,14 @@ struct InsightsView: View {
 #if DEBUG
 #Preview("Breakdown") { InsightsView(transactions: SampleData.transactions()) }
 #Preview("Empty") { InsightsView(transactions: []) }
+#Preview("Trip, budget") {
+    InsightsView(transactions: SampleData.transactions(),
+                 trip: TripContext(name: "Japan", currencyCode: "JPY", budget: 150_000))
+        .environment(\.holidayCurrencyCode, "JPY")
+}
+#Preview("Trip, no budget") {
+    InsightsView(transactions: SampleData.transactions(),
+                 trip: TripContext(name: "Japan", currencyCode: "JPY", budget: 0))
+        .environment(\.holidayCurrencyCode, "JPY")
+}
 #endif

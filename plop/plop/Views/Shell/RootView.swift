@@ -7,6 +7,10 @@ struct RootView: View {
     enum Tab { case home, insights, settings }
     @State private var selection: Tab = .home
     @State private var showingEntry = false
+    @Query private var holidays: [Holiday]
+
+    /// The one holiday with no end date; drives holiday mode on Home, Insights and Entry.
+    private var active: Holiday? { holidays.first { $0.isActive } }
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -14,9 +18,14 @@ struct RootView: View {
 
             Group {
                 switch selection {
-                case .home: HomeContainer()
-                case .insights: InsightsContainer()
-                case .settings: SettingsView()
+                case .home:
+                    HomeContainer(holiday: active)
+                        .environment(\.holidayCurrencyCode, active?.currencyCode)
+                case .insights:
+                    InsightsContainer(holiday: active)
+                        .environment(\.holidayCurrencyCode, active?.currencyCode)
+                case .settings:
+                    SettingsView()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -25,6 +34,7 @@ struct RootView: View {
         }
         .fullScreenCover(isPresented: $showingEntry) {
             EntryView()
+                .environment(\.holidayCurrencyCode, active?.currencyCode)
         }
     }
 
