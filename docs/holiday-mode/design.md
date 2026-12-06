@@ -138,6 +138,7 @@ to look back on and export.
   (no edit, no add). Ended holidays cannot be resumed.
 - Daily **Currency** and **Set budget** rows keep editing daily settings even while
   on holiday.
+- Category reassign/delete counts include trip expenses (they are affected too).
 
 ### Home (holiday mode)
 
