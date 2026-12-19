@@ -11,8 +11,12 @@ struct HolidaySheet: Equatable {
 }
 
 /// `plop holiday – <name> (<start yyyy-MM-dd>)`; the start date keeps same-named trips apart.
+/// The date is always UTC, not `calendar`'s zone: the name is the spreadsheet's identity in
+/// Drive, and a traveller's device zone changes mid-trip (a local date would rename the file).
 func holidaySpreadsheetName(name: String, startDate: Date, calendar: Calendar) -> String {
-    "plop holiday – \(name) (\(sheetDate(startDate, calendar: calendar)))"
+    var utc = Calendar(identifier: .gregorian)
+    utc.timeZone = TimeZone(identifier: "UTC") ?? calendar.timeZone
+    return "plop holiday – \(name) (\(sheetDate(startDate, calendar: utc)))"
 }
 
 /// The whole trip as one matrix, or nil when it has no transactions. Membership is by

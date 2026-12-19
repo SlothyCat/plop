@@ -21,6 +21,8 @@ enum SheetsEndpoints {
             URLQueryItem(name: "fields", value: "files(id,name)"),
             URLQueryItem(name: "spaces", value: "drive")
         ]
+        // URLComponents leaves "+" literal, which Google reads as a space.
+        comps.percentEncodedQuery = comps.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         return get(comps.url!, token: token)
     }
 

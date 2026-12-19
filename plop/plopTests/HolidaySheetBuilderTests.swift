@@ -35,6 +35,14 @@ final class HolidaySheetBuilderTests: XCTestCase {
                           holidaySpreadsheetName(name: "Japan", startDate: day(2027, 3, 1), calendar: utc))
     }
 
+    func test_spreadsheetName_sameWhateverDeviceTimeZone() {
+        var tokyo = Calendar(identifier: .gregorian)
+        tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        let lateEvening = utc.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 20))!
+        XCTAssertEqual(holidaySpreadsheetName(name: "Japan", startDate: lateEvening, calendar: tokyo),
+                       holidaySpreadsheetName(name: "Japan", startDate: lateEvening, calendar: utc))
+    }
+
     func test_noTransactions_returnsNil() {
         XCTAssertNil(build([], budget: 0))
     }

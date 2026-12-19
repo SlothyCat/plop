@@ -39,6 +39,13 @@ final class SheetsEndpointsTests: XCTestCase {
         XCTAssertTrue(q.hasPrefix(#"name = 'Mum\'s \\ trip'"#), q)
     }
 
+    func test_searchRequest_encodesPlusInName() {
+        let req = SheetsEndpoints.search(token: "T", name: "Paris+Rome", mimeType: nil, parentID: nil)
+        let url = req.url!.absoluteString
+        XCTAssertTrue(url.contains("Paris%2BRome"), url)
+        XCTAssertFalse(url.contains("Paris+Rome"), url)
+    }
+
     func test_createFolderRequest() {
         let req = SheetsEndpoints.createFolder(token: "T", name: "plop-transactions")
         XCTAssertEqual(req.httpMethod, "POST")
