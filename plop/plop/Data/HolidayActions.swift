@@ -34,9 +34,7 @@ enum HolidayActions {
 
     /// Ended holidays, most recently ended first.
     static func past(in context: ModelContext) -> [Holiday] {
-        all(in: context)
-            .filter { $0.endDate != nil }
-            .sorted { ($0.endDate ?? .distantPast) > ($1.endDate ?? .distantPast) }
+        pastHolidays(all(in: context))
     }
 
     static func updateBudget(_ holiday: Holiday, to budget: Decimal) {
