@@ -18,8 +18,7 @@ func holidaySpreadsheetName(name: String, startDate: Date, calendar: Calendar) -
 /// The whole trip as one matrix, or nil when it has no transactions. Membership is by
 /// relationship, so every passed transaction is included whatever its date. Only the
 /// trip budget total appears (omitted when 0), never per-category budgets. Pure.
-func buildHolidaySheet(name: String, currencyCode: String, budget: Decimal,
-                       startDate: Date, endDate: Date?,
+func buildHolidaySheet(trip: TripContext, startDate: Date, endDate: Date?,
                        transactions: [Transaction], calendar: Calendar) -> HolidaySheet? {
     guard !transactions.isEmpty else { return nil }
 
@@ -27,16 +26,16 @@ func buildHolidaySheet(name: String, currencyCode: String, budget: Decimal,
     let totalIncome = transactions.filter { $0.type == .income }.reduce(Decimal(0)) { $0 + $1.amount }
 
     var rows: [[String]] = [
-        [name],
+        [trip.name],
         ["Start", sheetDate(startDate, calendar: calendar)],
         ["End", endDate.map { sheetDate($0, calendar: calendar) } ?? ""],
         ["Total expense", sheetNumber(totalExpense)],
         ["Total income", sheetNumber(totalIncome)],
         ["Net", sheetNumber(totalIncome - totalExpense)]
     ]
-    if budget > 0 {
-        rows.append(["Trip budget", sheetNumber(budget)])
-        rows.append(["Budget left", sheetNumber(budget - totalExpense)])
+    if trip.budget > 0 {
+        rows.append(["Trip budget", sheetNumber(trip.budget)])
+        rows.append(["Budget left", sheetNumber(trip.budget - totalExpense)])
     }
 
     rows.append([])
@@ -46,17 +45,16 @@ func buildHolidaySheet(name: String, currencyCode: String, budget: Decimal,
 
     rows.append([])
     rows.append(["Transactions"])
-    rows.append(["Date", "Category", "Note", "Type", "Amount (\(currencyCode))"])
+    rows.append(["Date", "Category", "Note", "Type", "Amount (\(trip.currencyCode))"])
     rows.append(contentsOf: transactionRows(transactions, calendar: calendar))
 
-    return HolidaySheet(spreadsheetName: holidaySpreadsheetName(name: name, startDate: startDate,
+    return HolidaySheet(spreadsheetName: holidaySpreadsheetName(name: trip.name, startDate: startDate,
                                                                 calendar: calendar),
                         tabTitle: HolidaySheet.tabTitle,
                         values: rows)
 }
 
 func buildHolidaySheet(_ holiday: Holiday, calendar: Calendar = .current) -> HolidaySheet? {
-    buildHolidaySheet(name: holiday.name, currencyCode: holiday.currencyCode, budget: holiday.budget,
-                      startDate: holiday.startDate, endDate: holiday.endDate,
+    buildHolidaySheet(trip: TripContext(holiday), startDate: holiday.startDate, endDate: holiday.endDate,
                       transactions: holiday.transactions, calendar: calendar)
 }

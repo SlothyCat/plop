@@ -19,7 +19,7 @@ struct PastHolidaysView: View {
             } else {
                 List(past) { holiday in
                     NavigationLink {
-                        Text(holiday.name)
+                        PastHolidayView(holiday: holiday)
                     } label: {
                         row(holiday)
                     }

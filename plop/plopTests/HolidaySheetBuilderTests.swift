@@ -23,7 +23,7 @@ final class HolidaySheetBuilderTests: XCTestCase {
 
     private func build(_ txs: [Transaction], budget: Decimal, end: Date?? = .none) -> HolidaySheet? {
         let endDate: Date? = end ?? defaultEnd
-        return buildHolidaySheet(name: "Japan", currencyCode: "JPY", budget: budget,
+        return buildHolidaySheet(trip: TripContext(name: "Japan", currencyCode: "JPY", budget: budget),
                                  startDate: day(2026, 3, 1), endDate: endDate,
                                  transactions: txs, calendar: utc)
     }

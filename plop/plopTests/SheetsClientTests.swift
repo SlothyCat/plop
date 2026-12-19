@@ -77,7 +77,7 @@ final class SheetsClientTests: XCTestCase {
         }
         var all: [(line: String, body: String)] { lock.lock(); defer { lock.unlock() }; return items }
         static func body(_ r: URLRequest) -> String {
-            if let d = r.httpBody { return String(decoding: d, as: UTF8.self) }
+            if let d = r.httpBody { return String(bytes: d, encoding: .utf8) ?? "" }
             guard let stream = r.httpBodyStream else { return "" }
             stream.open(); defer { stream.close() }
             var data = Data()
@@ -87,7 +87,7 @@ final class SheetsClientTests: XCTestCase {
                 if n <= 0 { break }
                 data.append(buf, count: n)
             }
-            return String(decoding: data, as: UTF8.self)
+            return String(bytes: data, encoding: .utf8) ?? ""
         }
     }
 
