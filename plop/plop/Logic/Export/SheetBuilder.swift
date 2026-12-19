@@ -65,15 +65,6 @@ private func monthMatrix(monthTxs: [Transaction], year: Int, month: Int,
     let totalExpense = monthTxs.filter { $0.type == .expense }.reduce(Decimal(0)) { $0 + $1.amount }
     let totalIncome = monthTxs.filter { $0.type == .income }.reduce(Decimal(0)) { $0 + $1.amount }
 
-    var spentByCat: [String: Decimal] = [:]
-    for tx in monthTxs where tx.type == .expense {
-        let name = tx.category?.name ?? "Uncategorized"
-        spentByCat[name, default: 0] += tx.amount
-    }
-    let catRows = spentByCat.sorted {
-        $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key
-    }
-
     var rows: [[String]] = [
         [monthTitle(year: year, month: month, calendar: calendar)],
         ["Total expense", sheetNumber(totalExpense)],
@@ -86,7 +77,7 @@ private func monthMatrix(monthTxs: [Transaction], year: Int, month: Int,
         ["Category", "Spent", "Budget", "Left"]
     ]
 
-    for (name, spent) in catRows {
+    for (name, spent) in categorySpentRows(monthTxs) {
         let budget = budgetByName[name] ?? 0
         if budget > 0 {
             rows.append([name, sheetNumber(spent), sheetNumber(budget), sheetNumber(budget - spent)])
@@ -99,28 +90,42 @@ private func monthMatrix(monthTxs: [Transaction], year: Int, month: Int,
     rows.append(["Transactions"])
     rows.append(["Date", "Category", "Note", "Type", "Amount (\(options.currencyCode))"])
 
-    let sorted = monthTxs.sorted {
-        $0.date != $1.date ? $0.date > $1.date : $0.createdAt > $1.createdAt
-    }
-    for tx in sorted {
-        rows.append([
-            sheetDate(tx.date, calendar: calendar),
-            tx.category?.name ?? "Uncategorized",
-            tx.note,
-            tx.type == .expense ? "Expense" : "Income",
-            sheetNumber(tx.amount)
-        ])
-    }
+    rows.append(contentsOf: transactionRows(monthTxs, calendar: calendar))
     return rows
+}
+
+// MARK: - shared rows (monthly + holiday sheets)
+
+/// Expense totals per category name ("Uncategorized" for none), largest first, ties by name.
+func categorySpentRows(_ txs: [Transaction]) -> [(name: String, spent: Decimal)] {
+    var spentByCat: [String: Decimal] = [:]
+    for tx in txs where tx.type == .expense {
+        spentByCat[tx.category?.name ?? "Uncategorized", default: 0] += tx.amount
+    }
+    return spentByCat
+        .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+        .map { (name: $0.key, spent: $0.value) }
+}
+
+/// Date / Category / Note / Type / Amount rows, newest first (ties: newest created first).
+func transactionRows(_ txs: [Transaction], calendar: Calendar) -> [[String]] {
+    txs.sorted { $0.date != $1.date ? $0.date > $1.date : $0.createdAt > $1.createdAt }
+        .map { tx in
+            [sheetDate(tx.date, calendar: calendar),
+             tx.category?.name ?? "Uncategorized",
+             tx.note,
+             tx.type == .expense ? "Expense" : "Income",
+             sheetNumber(tx.amount)]
+        }
 }
 
 // MARK: - formatting (deterministic)
 
-private func sheetNumber(_ value: Decimal) -> String {
+func sheetNumber(_ value: Decimal) -> String {
     NSDecimalNumber(decimal: value).stringValue
 }
 
-private func sheetDate(_ date: Date, calendar: Calendar) -> String {
+func sheetDate(_ date: Date, calendar: Calendar) -> String {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
     formatter.calendar = calendar
