@@ -14,6 +14,9 @@ struct DonutChart<Center: View>: View {
     private let lineWidth: CGFloat = 30
     private let fade = 0.36     // track fade-in
     private let sweep = 1.1     // total ring draw time
+    /// Widest the center may be: the ring's inner diameter less a gap, so long amounts
+    /// shrink (lineLimit + minimumScaleFactor on the text) instead of touching the ring.
+    private var centerWidth: CGFloat { size - 2 * lineWidth - 24 }
 
     var body: some View {
         ZStack {
@@ -30,6 +33,7 @@ struct DonutChart<Center: View>: View {
             }
 
             center()
+                .frame(maxWidth: centerWidth)
         }
         .frame(width: size, height: size)
         .onAppear { replay() }

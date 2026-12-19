@@ -184,6 +184,8 @@ struct InsightsView: View {
                 .font(.system(size: 30, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(Palette.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
         }
     }
 
@@ -198,8 +200,12 @@ struct InsightsView: View {
                 .font(.system(size: 30, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(Palette.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
             Text("of \(formattedMoney(s.totalBudget, currencyCode: currencyCode))")
                 .font(.system(size: 12.5))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(Palette.ink40)
         }
     }
