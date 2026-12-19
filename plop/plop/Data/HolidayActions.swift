@@ -22,7 +22,9 @@ enum HolidayActions {
         return holiday
     }
 
+    /// Ends the holiday. A no-op if it has already ended, so a double tap keeps the first end date.
     static func end(_ holiday: Holiday, now: Date = .now) {
+        guard holiday.endDate == nil else { return }
         holiday.endDate = now
     }
 

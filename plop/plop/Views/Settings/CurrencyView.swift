@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// Picks the app-wide display currency (no conversion). Matches the handoff Currency popup.
 struct CurrencyView: View {
@@ -22,7 +21,7 @@ struct CurrencyView: View {
                         Button {
                             if code != currencyCode { Haptics.success() }
                             currencyCode = code
-                        } label: { row(code) }
+                        } label: { CurrencyRow(code: code, selected: code == currencyCode) }
                             .buttonStyle(.plain)
                     }
                 }
@@ -45,45 +44,6 @@ struct CurrencyView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 12)
     }
-
-    private func row(_ code: String) -> some View {
-        let on = code == currencyCode
-        return HStack(spacing: 13) {
-            flag(code)
-                .frame(width: 38, height: 38)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.ink12, lineWidth: 1))
-            VStack(alignment: .leading, spacing: 1) {
-                Text(code)
-                    .font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.ink)
-                Text(currencyDisplayName(code))
-                    .font(.system(size: 13.5)).foregroundStyle(Palette.ink40).lineLimit(1)
-            }
-            Spacer()
-            if on {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.ink)
-            }
-        }
-        .padding(12)
-        .background(on ? Palette.accent : Palette.card,
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16)
-            .stroke(on ? Color.clear : Palette.ink12, lineWidth: 1))
-        .contentShape(Rectangle())
-    }
-
-    @ViewBuilder private func flag(_ code: String) -> some View {
-        if UIImage(named: currencyFlagAsset(code)) != nil {
-            Image(currencyFlagAsset(code)).resizable().scaledToFill()
-        } else {
-            Text(currencySymbol(code))
-                .font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.tileInk)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Palette.card)
-        }
-    }
-
 }
 
 #if DEBUG

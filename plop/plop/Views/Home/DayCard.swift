@@ -1,11 +1,14 @@
 import SwiftUI
+import SwiftData
 
 /// One day's group: a date subhead + day subtotal above a rounded card of rows.
 /// Days are separated by the cards + spacing (no rule between groups).
 struct DayCard: View {
     let group: DayGroup
     var onSelect: (Transaction) -> Void = { _ in }
-    @AppStorage(currencyCodeKey) private var currencyCode = deviceCurrencyCode()
+    @AppStorage(currencyCodeKey) private var dailyCurrency = deviceCurrencyCode()
+    @Environment(\.holidayCurrencyCode) private var holidayCurrency
+    private var currencyCode: String { displayCurrency(holiday: holidayCurrency, daily: dailyCurrency) }
 
     var body: some View {
         VStack(spacing: 4) {

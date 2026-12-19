@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Settings tab: grouped list (DATA / PREFERENCES / RECURRING / SUPPORT). Rows use the
+/// Settings tab: grouped list (HOLIDAY / DATA / PREFERENCES / RECURRING / SUPPORT). Rows use the
 /// shared SettingsRow for consistent alignment. Every option opens a blurred bottom popup
 /// (BlurPopup); the NavigationStack remains only to host the "Settings" title.
 struct SettingsView: View {
@@ -11,6 +11,11 @@ struct SettingsView: View {
     @AppStorage(themeModeKey) private var themeModeRaw = ThemeMode.automatic.rawValue
     @Query(sort: \ExpenseCategory.name) private var categories: [ExpenseCategory]
     @Query private var transactions: [Transaction]
+    @Query private var holidays: [Holiday]
+    @Environment(\.modelContext) private var modelContext
+    @State private var showingStartHoliday = false
+    @State private var showingEndHoliday = false
+    @State private var editingHolidayBudget: Holiday?
     @State private var showingAppearance = false
     @State private var showingExport = false
     @State private var showingBugReport = false
@@ -22,6 +27,13 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    HolidayModeRow(active: active,
+                                   onStart: { showingStartHoliday = true },
+                                   onEnd: { showingEndHoliday = true },
+                                   onEditBudget: { editingHolidayBudget = active })
+                } header: { groupLabel("HOLIDAY") }
+
                 Section {
                     Button { showingExport = true } label: {
                         SettingsRow(tile: Palette.accent, systemImage: "square.and.arrow.up",
@@ -83,6 +95,19 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .scrollContentBackground(.hidden)
             .background(Palette.bg)
+            .blurPopup(isPresented: $showingStartHoliday, tall: true) {
+                StartHolidaySheet()
+            }
+            .blurPopup(item: $editingHolidayBudget) { holiday in
+                HolidayBudgetSheet(holiday: holiday)
+            }
+            .confirmationDialog("End \(active?.name ?? "holiday")?", isPresented: $showingEndHoliday,
+                                titleVisibility: .visible) {
+                Button("End holiday", role: .destructive) { endActiveHoliday() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("It moves to past holidays and daily tracking comes back.")
+            }
             .blurPopup(isPresented: $showingAppearance) {
                 AppearanceSheet()
             }
@@ -106,6 +131,16 @@ struct SettingsView: View {
             }
         }
         .tint(Palette.accent)
+    }
+
+    /// The one holiday with no end date; nil means holiday mode is off.
+    private var active: Holiday? { holidays.first { $0.isActive } }
+
+    private func endActiveHoliday() {
+        guard let active else { return }
+        HolidayActions.end(active)
+        try? modelContext.save()
+        Haptics.success()
     }
 
     private func groupLabel(_ text: String) -> some View {

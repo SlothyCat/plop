@@ -5,7 +5,9 @@ import SwiftUI
 struct TxRow: View {
     let transaction: Transaction
     var onTap: () -> Void = {}
-    @AppStorage(currencyCodeKey) private var currencyCode = deviceCurrencyCode()
+    @AppStorage(currencyCodeKey) private var dailyCurrency = deviceCurrencyCode()
+    @Environment(\.holidayCurrencyCode) private var holidayCurrency
+    private var currencyCode: String { displayCurrency(holiday: holidayCurrency, daily: dailyCurrency) }
 
     var body: some View {
         let amount = signedAmount(transaction)

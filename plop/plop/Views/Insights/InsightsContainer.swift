@@ -4,16 +4,18 @@ import SwiftData
 /// Reads transactions, categories, and the budget settings from SwiftData /
 /// @AppStorage and feeds the presentational InsightsView.
 struct InsightsContainer: View {
+    var holiday: Holiday?
     @Query private var transactions: [Transaction]
     @Query(sort: \ExpenseCategory.name) private var categories: [ExpenseCategory]
     @AppStorage(budgetModeKey) private var budgetModeRaw = BudgetMode.category.rawValue
     @AppStorage(generalBudgetKey) private var generalBudget = ""
 
     var body: some View {
-        InsightsView(transactions: dailyScope(transactions),
+        InsightsView(transactions: scope(transactions, to: holiday),
                      categories: categories,
                      budgetFlavour: BudgetMode(rawValue: budgetModeRaw) ?? .category,
-                     generalBudget: generalBudget)
+                     generalBudget: generalBudget,
+                     trip: holiday.map(TripContext.init))
     }
 }
 
