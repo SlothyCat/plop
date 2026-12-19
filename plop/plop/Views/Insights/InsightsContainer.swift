@@ -10,7 +10,7 @@ struct InsightsContainer: View {
     @AppStorage(generalBudgetKey) private var generalBudget = ""
 
     var body: some View {
-        InsightsView(transactions: transactions,
+        InsightsView(transactions: dailyScope(transactions),
                      categories: categories,
                      budgetFlavour: BudgetMode(rawValue: budgetModeRaw) ?? .category,
                      generalBudget: generalBudget)

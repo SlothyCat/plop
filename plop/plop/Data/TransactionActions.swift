@@ -10,6 +10,7 @@ enum TransactionActions {
                              note: draft.note,
                              recurrence: draft.recurrence,
                              category: draft.category)
+        tx.holiday = draft.holiday
         context.insert(tx)
     }
 
@@ -20,6 +21,7 @@ enum TransactionActions {
         tx.note = draft.note
         tx.recurrence = draft.recurrence
         tx.category = draft.category
+        // `holiday` is deliberately untouched: editing never moves a tx between daily and a trip.
     }
 
     static func delete(_ tx: Transaction, in context: ModelContext) {

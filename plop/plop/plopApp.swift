@@ -15,6 +15,7 @@ struct plopApp: App {
             Transaction.self,
             ExpenseCategory.self,
             RecurringRule.self,
+            Holiday.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 
