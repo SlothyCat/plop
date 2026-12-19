@@ -1,8 +1,9 @@
 import Foundation
 
-/// Uploads per-month value matrices to Google Sheets, organised as one spreadsheet
-/// per year (`plop {year}`) inside a `plop-transactions` Drive folder, one tab per
-/// month. Find-or-create + rewrite (idempotent). Stateless: the token is passed in.
+/// Uploads value matrices to Google Sheets inside the `plop-transactions` Drive folder:
+/// monthly exports go to one spreadsheet per year (`plop {year}`), one tab per month;
+/// a holiday goes to its own named spreadsheet with a single tab. Find-or-create +
+/// rewrite (idempotent). Stateless: the token is passed in.
 struct SheetsClient {
     let token: String
     let session: URLSession
@@ -14,8 +15,9 @@ struct SheetsClient {
         var lastURL: URL?
         let byYear = Dictionary(grouping: monthSheets, by: { $0.year })
         for year in byYear.keys.sorted() {
-            let spreadsheet = try await findOrCreateSpreadsheet(year: year, folderID: folderID)
-            try await writeYear(spreadsheet: spreadsheet, sheets: byYear[year] ?? [])
+            let spreadsheet = try await findOrCreateSpreadsheet(name: "plop \(year)", folderID: folderID)
+            try await writeTabs(spreadsheet: spreadsheet,
+                                tabs: (byYear[year] ?? []).map { ($0.tabTitle, $0.values) })
             lastURL = URL(string: spreadsheet.url)
         }
 
@@ -23,21 +25,32 @@ struct SheetsClient {
         return url
     }
 
+    /// Writes one holiday to its own spreadsheet (one tab) and returns its URL.
+    func upload(holidaySheet: HolidaySheet) async throws -> URL {
+        let folderID = try await findOrCreateFolder()
+        let spreadsheet = try await findOrCreateSpreadsheet(name: holidaySheet.spreadsheetName,
+                                                            folderID: folderID)
+        try await writeTabs(spreadsheet: spreadsheet,
+                            tabs: [(holidaySheet.tabTitle, holidaySheet.values)])
+        guard let url = URL(string: spreadsheet.url) else { throw ExportError.unknown }
+        return url
+    }
+
     // MARK: steps
 
-    private func writeYear(spreadsheet: (id: String, url: String),
-                           sheets: [MonthSheet]) async throws {
+    private func writeTabs(spreadsheet: (id: String, url: String),
+                           tabs: [(title: String, values: [[String]])]) async throws {
         let existing = Set(try await tabTitles(spreadsheetID: spreadsheet.id))
-        let missing = sheets.map(\.tabTitle).filter { !existing.contains($0) }
+        let missing = tabs.map(\.title).filter { !existing.contains($0) }
         if !missing.isEmpty {
             try await send(SheetsEndpoints.addTabs(token: token,
                                                    spreadsheetID: spreadsheet.id, titles: missing))
         }
-        for sheet in sheets {
+        for tab in tabs {
             try await send(SheetsEndpoints.clear(token: token,
-                                                 spreadsheetID: spreadsheet.id, tab: sheet.tabTitle))
+                                                 spreadsheetID: spreadsheet.id, tab: tab.title))
             try await send(SheetsEndpoints.write(token: token, spreadsheetID: spreadsheet.id,
-                                                 tab: sheet.tabTitle, values: sheet.values))
+                                                 tab: tab.title, values: tab.values))
         }
     }
 
@@ -50,9 +63,8 @@ struct SheetsClient {
             try await send(SheetsEndpoints.createFolder(token: token, name: SheetsEndpoints.folderName)))
     }
 
-    private func findOrCreateSpreadsheet(year: Int,
+    private func findOrCreateSpreadsheet(name: String,
                                          folderID: String) async throws -> (id: String, url: String) {
-        let name = "plop \(year)"
         if let id = SheetsEndpoints.firstFileID(
             try await send(SheetsEndpoints.search(token: token, name: name,
                                                   mimeType: nil, parentID: folderID))) {

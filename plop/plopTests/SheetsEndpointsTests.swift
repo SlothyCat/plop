@@ -32,6 +32,13 @@ final class SheetsEndpointsTests: XCTestCase {
         XCTAssertTrue(q.contains("'F1' in parents"), q)
     }
 
+    func test_searchRequest_escapesQuotesInName() {
+        let req = SheetsEndpoints.search(token: "T", name: #"Mum's \ trip"#, mimeType: nil, parentID: nil)
+        let q = URLComponents(url: req.url!, resolvingAgainstBaseURL: false)!
+            .queryItems!.first { $0.name == "q" }!.value!
+        XCTAssertTrue(q.hasPrefix(#"name = 'Mum\'s \\ trip'"#), q)
+    }
+
     func test_createFolderRequest() {
         let req = SheetsEndpoints.createFolder(token: "T", name: "plop-transactions")
         XCTAssertEqual(req.httpMethod, "POST")
