@@ -202,8 +202,9 @@ to look back on and export.
 1. **Model + logic:** `Holiday`, `Transaction.holiday`, schema, actions, daily and
    holiday filters, aggregation and budget math, daily views and export switched
    to daily scope, recurring generator pinned to daily. Tests for all of it.
-2. **Holiday mode UI:** Settings toggle, start sheet, end confirm, edit name and
-   budget, banner, holiday-scoped Home, Insights and Entry, currency plumbing.
+2. **Holiday mode UI:** Settings toggle, start sheet, end confirm, edit budget
+   (name and currency stay locked), banner, holiday-scoped Home, Insights and
+   Entry, currency plumbing.
 3. **Past holidays + export:** past list and detail, delete, holiday export (sheet
    builder plus client path).
 

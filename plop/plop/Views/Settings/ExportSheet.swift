@@ -1,10 +1,13 @@
 import SwiftUI
+import SwiftData
 
 /// Export dialog: pick a range, run the export, and show progress / success (with a
 /// link to the sheet) / error. The sheet hugs its content via a measured detent.
+/// With `holiday` set it exports that whole trip to its own sheet, with no range picker.
 struct ExportSheet: View {
     let transactions: [Transaction]
     let categories: [ExpenseCategory]
+    var holiday: Holiday?
     @Environment(\.blurPopupClose) private var close
 
     @AppStorage(currencyCodeKey) private var currencyCode = deviceCurrencyCode()
@@ -52,34 +55,19 @@ struct ExportSheet: View {
                     .font(.system(size: 20, weight: .bold)).foregroundStyle(Palette.ink)
             }
 
-            Text("Your transactions for the selected period are sent to a sheet in your "
-                 + "Google account.")
+            Text(blurb)
                 .font(.system(size: 14)).foregroundStyle(Palette.ink60)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Picker("Range", selection: $rangeKind) {
-                ForEach(RangeKind.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-
-            if rangeKind == .month {
-                monthStepper
-            } else {
-                HStack(spacing: 10) {
-                    DatePicker("From", selection: $from, displayedComponents: .date)
-                        .labelsHidden()
-                    Text("to").foregroundStyle(Palette.ink40)
-                    DatePicker("To", selection: $to, in: from..., displayedComponents: .date)
-                        .labelsHidden()
-                }
-                .tint(Palette.accent)
+            if holiday == nil {
+                rangePicker
             }
 
             if case .failure(let error) = service.phase, let message = error.message {
                 Text(message).font(.system(size: 13.5)).foregroundStyle(Palette.ink)
             }
             if emptyNotice {
-                Text("No transactions in this range.")
+                Text(holiday == nil ? "No transactions in this range." : "No transactions on this trip.")
                     .font(.system(size: 13.5)).foregroundStyle(Palette.danger)
             }
 
@@ -89,6 +77,33 @@ struct ExportSheet: View {
                 }
                 .buttonStyle(PopupPrimaryButton())
             }
+        }
+    }
+
+    private var blurb: String {
+        if let holiday {
+            return "All of \(holiday.name) is sent to its own sheet in your Google account."
+        }
+        return "Your transactions for the selected period are sent to a sheet in your Google account."
+    }
+
+    @ViewBuilder private var rangePicker: some View {
+        Picker("Range", selection: $rangeKind) {
+            ForEach(RangeKind.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        }
+        .pickerStyle(.segmented)
+
+        if rangeKind == .month {
+            monthStepper
+        } else {
+            HStack(spacing: 10) {
+                DatePicker("From", selection: $from, displayedComponents: .date)
+                    .labelsHidden()
+                Text("to").foregroundStyle(Palette.ink40)
+                DatePicker("To", selection: $to, in: from..., displayedComponents: .date)
+                    .labelsHidden()
+            }
+            .tint(Palette.accent)
         }
     }
 
@@ -154,6 +169,13 @@ struct ExportSheet: View {
 
     private func runExport() async {
         emptyNotice = false
+        if let holiday {
+            guard let sheet = buildHolidaySheet(holiday) else {
+                emptyNotice = true; Haptics.error(); return
+            }
+            await service.run(.holiday(sheet))
+            return
+        }
         let range: ExportRange = rangeKind == .month
             ? .month(month)
             : .dateRange(min(from, to)...max(from, to))
@@ -163,12 +185,16 @@ struct ExportSheet: View {
                                    budgetMode: BudgetMode(rawValue: budgetModeRaw) ?? .category,
                                    generalBudget: generalBudget, currencyCode: currencyCode))
         guard !sheets.isEmpty else { emptyNotice = true; Haptics.error(); return }
-        await service.run(monthSheets: sheets)
+        await service.run(.months(sheets))
     }
 }
 
 #if DEBUG
 #Preview {
     ExportSheet(transactions: [], categories: [])
+}
+
+#Preview("Holiday") {
+    ExportSheet(transactions: [], categories: [], holiday: Holiday(name: "Japan", currencyCode: "JPY"))
 }
 #endif

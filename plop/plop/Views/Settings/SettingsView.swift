@@ -32,6 +32,13 @@ struct SettingsView: View {
                                    onStart: { showingStartHoliday = true },
                                    onEnd: { showingEndHoliday = true },
                                    onEditBudget: { editingHolidayBudget = active })
+                    let past = pastHolidays(holidays)
+                    if !past.isEmpty {
+                        NavigationLink { PastHolidaysView() } label: {
+                            SettingsRow(tile: Palette.accentSoft, systemImage: "clock.arrow.circlepath",
+                                        title: "Past holidays", value: "\(past.count)", showsChevron: false)
+                        }
+                    }
                 } header: { groupLabel("HOLIDAY") }
 
                 Section {
@@ -112,7 +119,8 @@ struct SettingsView: View {
                 AppearanceSheet()
             }
             .blurPopup(isPresented: $showingExport) {
-                ExportSheet(transactions: dailyScope(transactions), categories: categories)
+                ExportSheet(transactions: dailyScope(transactions), categories: categories,
+                            holiday: active)
             }
             .blurPopup(isPresented: $showingBugReport) {
                 BugReportSheet()

@@ -40,10 +40,21 @@ final class ExportServiceTests: XCTestCase {
         var seenCount: Int?
         let service = ExportService(authorize: { "TOK" },
                                     upload: { token, sheets in
-                                        seenToken = token; seenCount = sheets.count; return self.url
+                                        seenToken = token
+                                        if case .months(let m) = sheets { seenCount = m.count }
+                                        return self.url
                                     })
         await service.run(monthSheets: sheets)
         XCTAssertEqual(seenToken, "TOK")
         XCTAssertEqual(seenCount, 1)
+    }
+
+    func test_run_holidayPayload_passedThrough() async {
+        let sheet = HolidaySheet(spreadsheetName: "n", tabTitle: "Trip", values: [["x"]])
+        var seen: ExportPayload?
+        let service = ExportService(authorize: { "T" }, upload: { _, p in seen = p; return self.url })
+        await service.run(.holiday(sheet))
+        XCTAssertEqual(seen, .holiday(sheet))
+        XCTAssertEqual(service.phase, .success(url))
     }
 }

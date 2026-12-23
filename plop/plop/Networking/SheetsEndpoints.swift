@@ -12,7 +12,7 @@ enum SheetsEndpoints {
     // MARK: requests
 
     static func search(token: String, name: String, mimeType: String?, parentID: String?) -> URLRequest {
-        var q = "name = '\(name)' and trashed = false"
+        var q = "name = '\(escapeQuery(name))' and trashed = false"
         if let mimeType { q += " and mimeType = '\(mimeType)'" }
         if let parentID { q += " and '\(parentID)' in parents" }
         var comps = URLComponents(string: driveFiles)!
@@ -21,6 +21,8 @@ enum SheetsEndpoints {
             URLQueryItem(name: "fields", value: "files(id,name)"),
             URLQueryItem(name: "spaces", value: "drive")
         ]
+        // URLComponents leaves "+" literal, which Google reads as a space.
+        comps.percentEncodedQuery = comps.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         return get(comps.url!, token: token)
     }
 
@@ -102,6 +104,12 @@ enum SheetsEndpoints {
     }
 
     // MARK: helpers
+
+    /// Drive query string literal escaping: backslash first, then single quote.
+    private static func escapeQuery(_ str: String) -> String {
+        str.replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "'", with: "\\'")
+    }
 
     private static func encode(_ str: String) -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-"))
